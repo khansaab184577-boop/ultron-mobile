@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#020812">
+<link rel="manifest" href="manifest.json">
+<title>ULTRON 7.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#020812;color:#00eaff;font-family:Arial;display:grid;place-items:center;padding:15px}
+.app{width:100%;max-width:480px;text-align:center;padding:22px;border:1px solid #00dfff;border-radius:22px;background:#071522;box-shadow:0 0 30px #00bfff55}
+h1{letter-spacing:5px}
+.reactor{width:125px;height:125px;border:5px solid #00dfff;border-radius:50%;margin:25px auto;display:grid;place-items:center;box-shadow:0 0 30px #00dfff}
+.reactor span{font-size:42px}
+#status{min-height:25px}
+#answer{background:#020c18;border:1px solid #087b9c;border-radius:12px;padding:15px;min-height:75px;color:white;line-height:1.5;margin:18px 0}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #00cfff;background:#071522;color:white;font-size:16px;margin:8px 0}
+button{background:#00cfff;color:#00121c;border:0;border-radius:10px;padding:13px 16px;margin:5px;font-weight:bold}
+.small{font-size:12px;color:#7caab8}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>ULTRON 7.0</h1>
+<div class="small">FREE BOSS EDITION</div>
+<div class="reactor"><span>U</span></div>
+<div id="status">SYSTEM READY</div>
+<div id="answer">Hello Boss! Main taiyar hoon.</div>
+<input id="question" placeholder="Boss, command likho...">
+<button onclick="runCommand()">RUN COMMAND</button>
+<button onclick="startVoice()">🎤 SPEAK</button>
+<button onclick="stopVoice()">STOP</button>
+<button id="installBtn" hidden>INSTALL ULTRON</button>
+<p class="small">VOICE • SEARCH • CALCULATOR • TIME</p>
+</div>
+<script>
+const statusBox=document.getElementById("status");
+const answerBox=document.getElementById("answer");
+const input=document.getElementById("question");
+
+function say(t){
+ answerBox.textContent=t;
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+  let m=new SpeechSynthesisUtterance(t);
+  m.lang="hi-IN";m.rate=.92;m.pitch=.8;
+  speechSynthesis.speak(m);
+ }
+}
+function runCommand(){
+ let q=input.value.trim().toLowerCase();
+ if(!q){say("Boss, command dijiye.");return;}
+ statusBox.textContent="PROCESSING...";
+ if(q.includes("time")||q.includes("समय")||q.includes("टाइम"))
+  say("Boss, abhi "+new Date().toLocaleTimeString("hi-IN")+" baj rahe hain.");
+ else if(q.includes("date")||q.includes("तारीख"))
+  say("Boss, aaj "+new Date().toLocaleDateString("hi-IN")+" hai.");
+ else if(q.includes("hello")||q.includes("नमस्ते")||q.includes("हेलो"))
+  say("Hello Boss! Ultron aapki seva mein taiyar hai.");
+ else if(q.includes("who are you")||q.includes("तुम कौन"))
+  say("Boss, main Ultron 7.0 free voice assistant hoon.");
+ else if(q.includes("calculator")||q.includes("गणना")){
+  say("Calculator khol raha hoon Boss.");
+  window.open("https://www.google.com/search?q=calculator","_blank");
+ }
+ else if(q.includes("youtube")){
+  say("YouTube khol raha hoon Boss.");
+  window.open("https://youtube.com","_blank");
+ }
+ else{
+  say("Boss, Google par search kar raha hoon.");
+  window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank");
+ }
+ statusBox.textContent="ULTRON READY";
+}
+let recognition;
+function startVoice(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){say("Boss, Chrome browser mein voice recognition try kijiye.");return;}
+ recognition=new SR();
+ recognition.lang="hi-IN";
+ recognition.onstart=()=>statusBox.textContent="LISTENING BOSS...";
+ recognition.onresult=e=>{input.value=e.results[0][0].transcript;runCommand();};
+ recognition.onerror=()=>statusBox.textContent="MIC ERROR";
+ recognition.onend=()=>{if(statusBox.textContent==="LISTENING BOSS...")statusBox.textContent="SYSTEM READY";};
+ recognition.start();
+}
+function stopVoice(){
+ if(recognition)recognition.stop();
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ statusBox.textContent="VOICE STOPPED";
+}
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+}
+let installPrompt;
+window.addEventListener("beforeinstallprompt",e=>{
+ e.preventDefault();installPrompt=e;
+ document.getElementById("installBtn").hidden=false;
+});
+document.getElementById("installBtn").addEventListener("click",async()=>{
+ if(!installPrompt)return;
+ installPrompt.prompt();
+ await installPrompt.userChoice;
+ installPrompt=null;
+ document.getElementById("installBtn").hidden=true;
+});
+</script>
+</body>
+</html>
